@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arma tu universo</title>
+<meta name="claude:search" content="Explorador interactivo en español: se elige cuánta energía oscura y materia tiene el universo y qué tan rápido se expande, y se ve si la curva pasa por 307 supernovas reales. Un botón lanza una cadena de Monte Carlo (MCMC) que busca la mejor receta. Simulador de cosmología con fondo azul oscuro.">
+<style>
+@font-face{font-family:Inter;src:url(inter.woff2);font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--noche:#0a0e2a;--crema:#fff6e0;--tenue:#b4b9d6;--oscura:#7f98ff;--materia:#ff7657;--linea:#2b3158}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--noche);color:var(--crema);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:#2442e6;padding:26px max(18px,calc((100% - 1200px)/2)) 24px}
+h1{margin:0;font-size:clamp(32px,5vw,50px);line-height:1.05;letter-spacing:-.025em}
+header p{margin:8px 0 0;max-width:62ch;font-size:17px}
+main{max-width:1236px;margin:auto;padding:22px 18px 40px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px 34px}
+h2{font-size:19px;margin:0 0 2px}figure{margin:0}figure p{margin:0 0 6px;color:var(--tenue);font-size:15px}
+svg{display:block;width:100%;height:380px;touch-action:none;user-select:none}
+#mapa{cursor:crosshair}svg text{fill:var(--tenue);font-size:13px}
+.panel{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px 34px;border-top:1px solid var(--linea);padding-top:20px}
+label.rango{display:grid;grid-template-columns:1fr auto;font-weight:600}
+label.rango output{font-variant-numeric:tabular-nums}
+input[type=range]{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--c,var(--crema))}
+input:disabled{opacity:.4}
+.check{display:flex;gap:10px;align-items:center;min-height:44px}.check input{width:22px;height:22px;flex:none;accent-color:var(--oscura)}
+.botones{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+button{font:600 16px Inter,system-ui,sans-serif;min-height:46px;padding:0 18px;border-radius:8px;border:1.5px solid var(--crema);background:none;color:var(--crema);cursor:pointer}
+button.fuerte{background:var(--crema);color:var(--noche)}
+:focus-visible{outline:3px solid var(--oscura);outline-offset:3px}
+#veredicto{font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-.01em;margin:0 0 8px}
+#detalle{margin:0;color:var(--tenue)}
+.medidor{height:14px;background:var(--linea);margin:12px 0}.medidor i{display:block;height:100%;background:var(--crema);width:0}
+#nota{position:fixed;pointer-events:none;background:var(--crema);color:var(--noche);padding:6px 10px;border-radius:6px;font-size:14px;display:none;z-index:2}
+footer{max-width:1236px;margin:auto;padding:0 18px 40px;color:var(--tenue);font-size:15px}footer a{color:var(--crema)}
+@media(max-width:820px){main,.panel{grid-template-columns:minmax(0,1fr)}svg{height:290px}#mapa{touch-action:pan-y}}
+</style></head><body>
+<header><h1>Arma tu universo</h1><p>Elige cuánta energía oscura y cuánta materia hay. Si acertaste, la curva pasa por las 307 supernovas.</p></header>
+<main>
+<figure><h2>Las supernovas y tu receta</h2><p>Más arriba: más lejos. Más a la derecha: su luz llega más estirada.</p><svg id="datos" role="img" aria-label="Distancia de 307 supernovas contra su corrimiento al rojo, con la curva de la receta elegida"></svg></figure>
+<figure><h2>El mapa de recetas</h2><p>Toca o arrastra para elegir. Solo universos planos.</p><svg id="mapa" role="img" aria-label="Mapa de ritmo de expansión contra energía oscura; los deslizadores de abajo controlan lo mismo"></svg></figure>
+<div class="panel"><div>
+<label class="rango" style="--c:var(--oscura)">Energía oscura <output id="ol-v"></output><input type="range" id="ol" min="0" max="1" step="0.01" value="0.3"></label>
+<label class="rango" style="--c:var(--materia)">Materia <output id="om-v"></output><input type="range" id="om" min="0" max="1" step="0.01" value="0.7" disabled></label>
+<label class="rango">Ritmo de expansión hoy, H₀ <output id="h0-v"></output><input type="range" id="h0" min="50" max="100" step="0.1" value="60"></label>
+<label class="check"><input type="checkbox" id="plano" checked>Universo plano: energía oscura y materia suman 100 %</label>
+<label class="check"><input type="checkbox" id="viejo">Repetir el error de 2022: no contar el primer tramo del camino</label>
+</div><div>
+<p id="veredicto" aria-live="polite"></p><div class="medidor"><i id="barra"></i></div><p id="detalle"></p>
+<div class="botones"><button class="fuerte" id="buscar">Buscar con una cadena</button><button id="borrar">Empezar de nuevo</button></div>
+</div></div>
+</main>
+<footer>La cadena usa Metropolis-Hastings y corre en tu navegador. Datos: <a href="https://arxiv.org/abs/0804.4142">compilación Union, Kowalski et al. (2008)</a>. Código: <a href="https://github.com/ChavezUriel/CosmoProj3">CosmoProj3</a>, de Uriel Chávez Flores.</footer>
+<div id="nota"></div>
+<script src="datos.js"></script><script src="modelo.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), SN = DATOS.sn, N = SN.length;
+const INICIO = { ol: .3, om: .7, h0: 60 };
+let r = { ...INICIO }, traza = [], corriendo = 0, muestras = [], sumaH0 = 0;
+const viejo = () => $('viejo').checked, mejor = () => (viejo() ? DATOS.original : DATOS.corregido);
+const mu = q => hacerMu(q.om, q.ol, q.h0, viejo());
+const error = q => { const v = chi2(mu(q), SN); return Number.isFinite(v) ? v : Infinity; };
+const M = { i: 46, d: 10, a: 12, b: 40 };
+function escala(svg, x0, x1, y0, y1) {
+  const w = svg.clientWidth, h = svg.clientHeight;
+  return { w, h, x: v => M.i + (w - M.i - M.d) * (v - x0) / (x1 - x0), y: v => h - M.b - (h - M.a - M.b) * (v - y0) / (y1 - y0),
+    ix: p => x0 + (p - M.i) / (w - M.i - M.d) * (x1 - x0), iy: p => y0 + (h - M.b - p) / (h - M.a - M.b) * (y1 - y0) };
+}
+const ejes = (e, xs, ys, tx, fy = v => v) =>
+  ys.map(v => `<line x1="${M.i}" x2="${e.w - M.d}" y1="${e.y(v)}" y2="${e.y(v)}" stroke="#2b3158"/><text x="${M.i - 8}" y="${e.y(v) + 4}" text-anchor="end">${fy(v)}</text>`).join('') +
+  xs.map(v => `<text x="${e.x(v)}" y="${e.h - M.b + 18}" text-anchor="middle">${v}</text>`).join('') +
+  `<text x="${e.w - M.d}" y="${e.h - 4}" text-anchor="end">${tx}</text>`;
+const linea = (ps, e) => ps.map(([a, b]) => e.x(a).toFixed(1) + ',' + e.y(b).toFixed(1)).join(' ');
+const escDatos = () => escala($('datos'), 0, 1.6, 33, 47), escMapa = () => escala($('mapa'), 50, 100, 0, 1);
+
+function dibujarFijo() { // lo que solo cambia con el tamaño
+  const e = escDatos();
+  $('datos').innerHTML = `<clipPath id="corte"><rect x="${M.i}" y="${M.a}" width="${Math.max(0, e.w - M.i - M.d)}" height="${Math.max(0, e.h - M.a - M.b)}"/></clipPath>` +
+    ejes(e, [0, .5, 1, 1.5], [35, 40, 45], 'corrimiento al rojo (z); vertical: módulo de distancia') +
+    `<g clip-path="url(#corte)"><g stroke="#fff6e0" stroke-opacity=".28">` + SN.map(([z, m, s]) => `<line x1="${e.x(z)}" x2="${e.x(z)}" y1="${e.y(m - s)}" y2="${e.y(m + s)}"/>`).join('') +
+    `</g><g fill="#fff6e0" fill-opacity=".85">` + SN.map(([z, m]) => `<circle cx="${e.x(z)}" cy="${e.y(m)}" r="2.6"/>`).join('') +
+    `</g><polyline id="curva" fill="none" stroke="#7f98ff" stroke-width="3.5" stroke-linejoin="round"/></g>`;
+}
+function dibujar() {
+  const e = escDatos(), f = mu(r), ps = [];
+  for (let i = 1; i <= 150; i++) { const z = .012 + 1.588 * (i / 150) ** 1.6, v = f(z); if (Number.isFinite(v)) ps.push([z, v]); }
+  $('curva').setAttribute('points', linea(ps, e));
+  const m = escMapa(), b = mejor(), pl = $('plano').checked;
+  $('mapa').innerHTML = ejes(m, [60, 70, 80, 90], [0, .25, .5, .75, 1], 'H₀ (km/s por Mpc); vertical: energía oscura', v => v * 100 + ' %') +
+    (traza.length ? `<polyline points="${linea(traza, m)}" fill="none" stroke="#7f98ff" stroke-width="1.5" stroke-opacity=".8"/>` : '') +
+    (muestras.length > 300 ? `<polygon points="${linea(b.p95, m)}" fill="#fff6e0" fill-opacity=".3"/><polygon points="${linea(b.p68, m)}" fill="#fff6e0" fill-opacity=".6"/>` : '') +
+    (pl ? `<circle cx="${m.x(r.h0)}" cy="${m.y(r.ol)}" r="8" fill="#fff6e0" stroke="#0a0e2a" stroke-width="2"/>` : '');
+  for (const k of ['ol', 'om', 'h0']) if (document.activeElement !== $(k) || corriendo || k === 'om') $(k).value = r[k];
+  $('ol-v').textContent = Math.round(r.ol * 100) + ' %'; $('om-v').textContent = Math.round(r.om * 100) + ' %'; $('h0-v').textContent = r.h0.toFixed(1);
+  $('om').disabled = pl;
+  const x = error(r), extra = x - b.chi2;
+  $('barra').style.width = 100 * Math.max(.01, Math.min(1, 1 - Math.log10(1 + Math.max(0, extra)) / 4)) + '%';
+  if (corriendo) { $('veredicto').textContent = `Paso ${muestras.length + traza.length}`; }
+  else if (muestras.length > 300) {
+    const n = muestras.length, p = muestras.reduce((s, v) => s + v, 0) / n, d = Math.sqrt(muestras.reduce((s, v) => s + (v - p) ** 2, 0) / n);
+    $('veredicto').textContent = `La cadena encontró ${(p * 100).toFixed(0)}\u00a0±\u00a0${(d * 100).toFixed(0)}\u00a0% de energía oscura`;
+  } else $('veredicto').textContent = !Number.isFinite(x) ? 'Ese universo no es posible' : extra < 6 ? 'Tu receta se ajusta a los datos' : extra < 60 ? 'Estás cerca' : extra < 600 ? 'La curva no pasa por los puntos' : 'Estás muy lejos';
+  $('detalle').textContent = `Desajuste (χ²): ${Number.isFinite(x) ? Math.round(x).toLocaleString('es-MX') : 'sin valor'}. Lo mejor posible en un universo plano: ${Math.round(b.chi2)}.`;
+}
+function parar() { cancelAnimationFrame(corriendo); corriendo = 0; $('buscar').textContent = 'Buscar con una cadena'; }
+function limpiar() { parar(); traza = []; muestras = []; sumaH0 = 0; }
+const normal = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+
+function buscar() {
+  if (corriendo) { limpiar(); dibujar(); return; }
+  $('plano').checked = true; r.om = 1 - r.ol; limpiar();
+  let actual = error(r), k = 0; traza = [[r.h0, r.ol]];
+  $('buscar').textContent = 'Detener';
+  const rapido = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const tic = () => {
+    const por = rapido ? 4000 : k < 40 ? 1 : k < 200 ? 4 : 25;
+    for (let i = 0; i < por && k < 4000; i++, k++) {
+      const c = { h0: r.h0 + normal() * .9, ol: r.ol + normal() * .04 }; c.om = 1 - c.ol;
+      if (c.ol > 0 && c.ol < 1 && c.h0 > 50 && c.h0 < 100) {
+        const x = error(c);
+        if (Math.log(1 - Math.random()) < (actual - x) / 2) { r = c; actual = x; }
+      }
+      if (k < 600) traza.push([r.h0, r.ol]); else { muestras.push(r.ol); sumaH0 += r.h0; }
+    }
+    if (k < 4000) corriendo = requestAnimationFrame(tic); else { // al terminar, la receta elegida es el promedio de la cadena
+      parar();
+      const n = muestras.length, ol = muestras.reduce((s, v) => s + v, 0) / n;
+      r = { ol, om: 1 - ol, h0: sumaH0 / n };
+    }
+    dibujar();
+  };
+  corriendo = requestAnimationFrame(tic);
+}
+for (const k of ['ol', 'om', 'h0']) $(k).addEventListener('input', () => { limpiar(); r[k] = +$(k).value; if ($('plano').checked) r.om = 1 - r.ol; dibujar(); });
+$('plano').addEventListener('change', () => { limpiar(); if ($('plano').checked) r.om = 1 - r.ol; else $('viejo').checked = false; dibujar(); });
+$('viejo').addEventListener('change', () => { limpiar(); $('plano').checked = true; r.om = 1 - r.ol; dibujar(); });
+$('buscar').addEventListener('click', buscar);
+$('borrar').addEventListener('click', () => { limpiar(); r = { ...INICIO }; $('plano').checked = true; $('viejo').checked = false; dibujar(); });
+const elegir = ev => {
+  const q = $('mapa').getBoundingClientRect(), m = escMapa();
+  limpiar(); $('plano').checked = true;
+  r.h0 = Math.max(50, Math.min(100, m.ix(ev.clientX - q.left))); r.ol = Math.max(0, Math.min(1, m.iy(ev.clientY - q.top))); r.om = 1 - r.ol; dibujar();
+};
+$('mapa').addEventListener('pointerdown', ev => { $('mapa').setPointerCapture(ev.pointerId); elegir(ev); });
+$('mapa').addEventListener('pointermove', ev => { if (ev.buttons) elegir(ev); });
+$('datos').addEventListener('pointermove', ev => {
+  const q = $('datos').getBoundingClientRect(), e = escDatos(), x = ev.clientX - q.left, y = ev.clientY - q.top;
+  let mejorD = 400, s = null;
+  for (const p of SN) { const d = (e.x(p[0]) - x) ** 2 + (e.y(p[1]) - y) ** 2; if (d < mejorD) { mejorD = d; s = p; } }
+  $('nota').style.display = s ? 'block' : 'none';
+  if (s) { $('nota').textContent = `z = ${s[0].toFixed(3)}, módulo ${s[1].toFixed(2)} ± ${s[2].toFixed(2)}`; $('nota').style.left = Math.min(innerWidth - 240, ev.clientX + 14) + 'px'; $('nota').style.top = ev.clientY + 14 + 'px'; }
+});
+$('datos').addEventListener('pointerleave', () => { $('nota').style.display = 'none'; });
+const ro = new ResizeObserver(() => { dibujarFijo(); dibujar(); }); ro.observe($('datos')); ro.observe($('mapa'));
+}
+</script></body></html>

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Lienzo para generar cuadros</title>
+<style>@font-face{font-family:Inter;src:url(inter.woff2);font-weight:100 900}body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas></canvas>
+<script src="datos.js"></script><script src="modelo.js"></script><script src="escenas.js"></script>
+<script>
+let escena;
+async function preparar(w, h) {
+  const c = document.querySelector('canvas'); c.width = w; c.height = h;
+  for (const p of [450, 500, 600, 700]) await document.fonts.load(p + ' 40px Inter');
+  escena = crearEscena(c.getContext('2d', { alpha: false }), w, h);
+  return { video: escena.DURACION, animacion: escena.DUR_ANIM };
+}
+function cuadro(pieza, t) { escena[pieza](t); return document.querySelector('canvas').toDataURL('image/jpeg', .95).slice(23); }
+</script></body></html>
