@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>¿De qué está hecho el universo?</title>
+<style>
+@font-face{font-family:Inter;src:url(inter.woff2);font-weight:100 900}
+*{box-sizing:border-box;margin:0}
+body{width:1080px;font:500 31px/1.42 Inter,sans-serif;color:#fff6e0;background:#0a0e2a;-webkit-print-color-adjust:exact}
+section{padding:64px 72px;position:relative}
+h1{font-size:104px;line-height:1.02;font-weight:750;letter-spacing:-.03em}
+h2{font-size:52px;line-height:1.1;font-weight:700;letter-spacing:-.02em;margin-bottom:14px}
+.azul{background:#2442e6}.noche{background:#0a0e2a}.crema{background:#fff6e0;color:#0a0e2a}
+canvas{display:block}
+.par{display:grid;grid-template-columns:1fr 470px;gap:50px;margin-top:44px;align-items:center}
+.cifra b{display:block;font-size:170px;line-height:.95;font-weight:750;letter-spacing:-.05em}
+.cifra span{display:flex;align-items:center;gap:16px;font-size:38px;font-weight:600;margin-top:4px}
+.cifra i{width:30px;height:30px;border-radius:50%;background:#fff6e0}
+.chica{margin-top:38px}.chica b{font-size:92px}.chica i{background:#ff7657}
+.barra{display:grid;grid-template-columns:260px 1fr 170px;align-items:center;gap:24px;margin-top:26px;font-size:30px}
+.barra div{height:70px;background:#2b3158}.barra div i{display:block;height:100%;background:#7f98ff}
+.barra strong{font-size:62px;line-height:1;font-weight:750;letter-spacing:-.03em}
+.barra:first-of-type div i{background:#7a80a6}
+footer{padding:0 72px 54px;font-size:23px;line-height:1.5;color:#c9cce0}
+</style></head><body>
+<section class="azul"><h1>¿De qué está hecho el universo?</h1>
+  <div class="par"><div><div class="cifra"><b>71 %</b><span><i></i>energía oscura</span></div>
+  <div class="cifra chica"><b>29 %</b><span><i></i>materia</span></div></div>
+  <canvas id="cien" width="940" height="940" style="width:470px"></canvas></div></section>
+<section class="noche"><h2>307 explosiones miden el camino</h2>
+  <p>Las supernovas de tipo Ia brillan casi igual. Si una se ve más tenue, está más lejos.</p>
+  <canvas id="sn" width="1872" height="1000" style="width:936px;margin-top:30px"></canvas></section>
+<section class="crema"><h2>Seis caminantes buscan la receta</h2>
+  <p>Cada lugar del mapa es un universo posible. Un programa da pasos al azar y prefiere los que se ajustan a las supernovas. Todos terminan en la misma zona.</p>
+  <canvas id="mapa" width="1872" height="1110" style="width:936px;margin-top:30px"></canvas></section>
+<section class="noche"><h2>Un error pequeño, otro universo</h2>
+  <p>En 2022 mi suma de distancias no empezaba en cero. Faltaban unos 70 millones de años luz por supernova.</p>
+  <div class="barra"><span>cálculo de 2022</span><div><i style="width:32%"></i></div><strong>32 %</strong></div>
+  <div class="barra"><span>corregido</span><div><i style="width:71%"></i></div><strong>71 %</strong></div></section>
+<footer>Uriel Chávez Flores · github.com/ChavezUriel/CosmoProj3<br>Energía oscura con margen de ±3 puntos, en un universo plano. Datos: compilación Union, Kowalski et al. (2008).</footer>
+<script src="datos.js"></script><script src="modelo.js"></script><script src="escenas.js"></script>
+<script>
+const en = (id, color = {}) => { const c = document.getElementById(id); return crearEscena(c.getContext('2d'), c.width, c.height, { letra: 50, color }); };
+document.fonts.load('500 40px Inter').then(() => {
+  en('cien', { oscura: '#fff6e0' }).cien({ x: 0, y: 0, w: 940, h: 940 }, 1, 'transparent');
+  let e = en('sn'), b = { x: 4, y: 90, w: 1860, h: 800 };
+  e.ejes(b, 'cuánto se estiró su luz', 'qué tan lejos está'); e.supernovas(b); e.curva(b, .289, .711, 69.9, COLOR_BASE.oscura, 10);
+  e.escribir('la receta que mejor se ajusta', 1840, 400, { al: 'right' });
+  e = en('mapa', { crema: '#0a0e2a', tenue: '#5b5f78', linea: '#e4dcc6', oscura: '#2442e6' }); b = { x: 130, y: 90, w: 1730, h: 860 };
+  e.plano(b); DATOS.caminatas.forEach(c => e.cadena(b, c, 260, '#2442e6', 5));
+  e.region(b, DATOS.corregido, '#0a0e2a'); e.escribir('71 %', e.px(b, 72.6), e.py(b, .655), { px: 72, peso: 700 });
+});
+</script></body></html>
